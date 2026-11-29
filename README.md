@@ -218,14 +218,26 @@ cd frontend && npm run build         # typecheck + production build (needs .env)
 
 #### Indian food accuracy check
 
-Runs 30 common Indian dishes through the real AI and reports how close each estimate is to a reference value. Needs `ANTHROPIC_API_KEY`; costs about $0.30 per full run.
+Runs common Indian dishes through the real AI and reports how close each estimate is to a reference value. Needs `ANTHROPIC_API_KEY`; costs about $0.30 per full run.
 
 ```bash
-.venv/bin/python -m scripts.eval_indian_food          # all 30 dishes
-.venv/bin/python -m scripts.eval_indian_food poha     # only matching dishes
+.venv/bin/python -m scripts.eval_indian_food              # all dishes
+.venv/bin/python -m scripts.eval_indian_food poha         # only matching dishes
+.venv/bin/python -m scripts.eval_indian_food --verified   # only dishes with a checked source
 ```
 
-To include photos, add `scripts/eval_photos/<dish-key>.jpg` (keys are listed in the script). The reference calories in the script are approximate; check them against IFCT 2017 or a dietitian before quoting results.
+The dishes and reference calories are in [`scripts/eval_dishes.csv`](scripts/eval_dishes.csv), one row per dish:
+
+| Column | Meaning |
+|---|---|
+| `key` | Short id, also the photo name: `scripts/eval_photos/<key>.jpg` |
+| `description` | What a user would type (Hindi or Hinglish is fine) |
+| `ref_kcal` | Reference calories for the whole portion |
+| `grams` | Portion weight, if weighed or calculated (optional) |
+| `source` | `estimate`, `ifct`, `label`, `weighed` or `dietitian` |
+| `notes` | Recipe, IFCT codes, brand, etc. (optional) |
+
+All rows start as `estimate`: rough typical figures that have not been checked. Replace them one at a time from IFCT 2017 (a recipe calculation), a printed label, a weighed meal or a dietitian, and change `source`. The report shows accuracy for verified rows separately; quote only that figure. `pytest backend/tests` checks that the CSV is valid.
 
 ### Deploy
 
