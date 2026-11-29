@@ -18,20 +18,20 @@ const today = localDate()
 const day = (offset: number) => localDate(new Date(now - offset * 86_400_000))
 
 let profile: Record<string, unknown> | null = {
-  id: 'demo-user', name: 'Alex', goal_calories: 2000, age: 29, height_cm: 175, weight_kg: 72,
-  target_weight_kg: 70, sex: 'male', goal_type: 'lose', goal_protein: 130, goal_carbs: 210, goal_fat: 62, goal_fiber: 34,
+  id: 'demo-user', name: 'Aarav', goal_calories: 2000, age: 29, height_cm: 175, weight_kg: 72,
+  target_weight_kg: 70, sex: 'male', goal_type: 'lose', diet: 'veg', goal_protein: 130, goal_carbs: 210, goal_fat: 62, goal_fiber: 34,
 }
 let meals = [
-  { id: 'm3', date: today, name: 'Grilled chicken salad', calories: 420, protein: 38, carbs: 18, fat: 21, fiber: 6, emoji: '🥗', logged_at: iso(40) },
-  { id: 'm2', date: today, name: 'Greek yogurt with berries', calories: 210, protein: 17, carbs: 24, fat: 5, fiber: 3, emoji: '🫐', logged_at: iso(260) },
-  { id: 'm1', date: today, name: 'Oats with banana & peanut butter', calories: 480, protein: 16, carbs: 62, fat: 18, fiber: 9, emoji: '🥣', logged_at: iso(420) },
+  { id: 'm3', date: today, name: 'Rajma chawal with salad', calories: 520, protein: 18, carbs: 86, fat: 10, fiber: 14, emoji: '🍛', logged_at: iso(40) },
+  { id: 'm2', date: today, name: 'Masala chai with 2 Marie biscuits', calories: 150, protein: 3, carbs: 24, fat: 4, fiber: 0, emoji: '☕', logged_at: iso(260) },
+  { id: 'm1', date: today, name: 'Poha with peanuts', calories: 290, protein: 6, carbs: 44, fat: 10, fiber: 3, emoji: '🍚', logged_at: iso(420) },
 ]
 const history = [
   ...meals.map(({ name, calories, protein, carbs, fat, fiber, emoji }) => ({ name, calories, protein, carbs, fat, fiber, emoji })),
   { name: 'Dal makhani with rice', calories: 610, protein: 19, carbs: 82, fat: 22, fiber: 11, emoji: '🍛' },
   { name: 'Paneer tikka wrap', calories: 520, protein: 27, carbs: 48, fat: 24, fiber: 5, emoji: '🌯' },
   { name: 'Boiled egg', calories: 78, protein: 6, carbs: 1, fat: 5, fiber: 0, emoji: '🥚' },
-  { name: 'Salmon with quinoa', calories: 560, protein: 41, carbs: 44, fat: 22, fiber: 6, emoji: '🐟' },
+  { name: 'Masala dosa with sambar', calories: 480, protein: 11, carbs: 66, fat: 18, fiber: 6, emoji: '🫓' },
 ]
 const SCAN_LIMIT = 3
 let scansUsed = 1
@@ -89,7 +89,7 @@ export function installDemo() {
 
   const session = {
     access_token: 'demo', refresh_token: 'demo', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(now / 1000) + 3600,
-    user: { id: 'demo-user', email: 'alex@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: iso(0) },
+    user: { id: 'demo-user', email: 'aarav@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: iso(0) },
   } as any
   let signedIn = true
   const listeners = new Set<(e: string, s: unknown) => void>()

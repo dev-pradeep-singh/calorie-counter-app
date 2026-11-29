@@ -60,19 +60,31 @@ def get_ai_client(settings: Settings = Depends(get_settings)) -> anthropic.Anthr
     return _client(settings.anthropic_api_key)
 
 
-def build_prompt(req: AnalyzeIn) -> str:
+DIET_NOTES = {
+    "veg": "The user is vegetarian (no meat, fish or egg). When a dish could be either "
+    "(biryani, pulao, curry, cutlet, momos, sandwich), assume the vegetarian version unless "
+    "the description or photo clearly shows meat, fish or egg.",
+    "egg": "The user is eggetarian (eats eggs, no meat or fish). When a dish could be either, "
+    "assume the vegetarian or egg version unless meat or fish is clearly shown or named.",
+    "nonveg": "The user eats non-vegetarian food, so meat, fish and egg versions of dishes are common.",
+}
+
+
+def build_prompt(req: AnalyzeIn, diet: str | None = None) -> str:
     if req.description:
         prompt = f"Analyze this food: <meal>{req.description}</meal>"
         if req.image_base64:
             prompt += " A photo of it is attached."
-        return prompt
-    prompt = "Analyze the food in the attached photo."
-    if req.photo_hint:
-        prompt += f" The user says it is: <hint>{req.photo_hint}</hint>. Use this as a strong hint when identifying the dish."
+    else:
+        prompt = "Analyze the food in the attached photo."
+        if req.photo_hint:
+            prompt += f" The user says it is: <hint>{req.photo_hint}</hint>. Use this as a strong hint when identifying the dish."
+    if diet in DIET_NOTES:
+        prompt += "\n\n" + DIET_NOTES[diet]
     return prompt
 
 
-def build_content(req: AnalyzeIn) -> list[dict]:
+def build_content(req: AnalyzeIn, diet: str | None = None) -> list[dict]:
     content: list[dict] = []
     if req.image_base64:
         if len(req.image_base64) > MAX_IMAGE_B64_CHARS:
@@ -84,7 +96,7 @@ def build_content(req: AnalyzeIn) -> list[dict]:
         content.append(
             {"type": "image", "source": {"type": "base64", "media_type": req.media_type, "data": req.image_base64}}
         )
-    content.append({"type": "text", "text": build_prompt(req)})
+    content.append({"type": "text", "text": build_prompt(req, diet)})
     return content
 
 

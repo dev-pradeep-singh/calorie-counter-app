@@ -367,6 +367,8 @@ export interface components {
             sex?: string | null;
             /** Goal Type */
             goal_type?: string | null;
+            /** Diet */
+            diet?: string | null;
             /** Goal Protein */
             goal_protein?: number | null;
             /** Goal Carbs */
@@ -411,6 +413,8 @@ export interface components {
              * @enum {string}
              */
             goal_type: "lose" | "maintain" | "gain";
+            /** Diet */
+            diet?: ("veg" | "egg" | "nonveg") | null;
             /** Goal Protein */
             goal_protein?: number | null;
             /** Goal Carbs */

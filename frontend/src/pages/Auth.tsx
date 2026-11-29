@@ -50,7 +50,7 @@ export default function Auth() {
         <div className="auth-head">
           <div className="brand-mark"><img src="/logo.png" alt="" width={56} height={56} /></div>
           <h1>{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
-          <p>Snap a meal. Calzy does the counting.</p>
+          <p>The calorie tracker that understands Indian food.</p>
         </div>
 
         <Segmented label="Account" options={MODES} value={mode} onChange={(m) => { setMode(m); setMsg(null) }} />

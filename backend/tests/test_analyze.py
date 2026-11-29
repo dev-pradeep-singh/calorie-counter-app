@@ -120,3 +120,17 @@ def test_upstream_error_maps_to_502(client, fake_ai):
 def test_not_configured_is_503(client, settings):
     settings.anthropic_api_key = None
     assert client.post("/api/v1/analyze", json={"description": "x"}).status_code == 503
+
+
+@pytest.mark.parametrize("diet, expected", [("veg", "vegetarian version"), ("egg", "eggetarian"), ("nonveg", "non-vegetarian")])
+def test_diet_steers_the_prompt(client, fake_ai, repo, diet, expected):
+    repo.profile = {"id": "u", "diet": diet}
+    client.post("/api/v1/analyze", json={"description": "1 plate biryani"})
+    assert expected in fake_ai.calls[0]["messages"][0]["content"][-1]["text"]
+
+
+def test_no_diet_adds_nothing(client, fake_ai, repo):
+    repo.profile = {"id": "u"}  # also what an un-migrated database returns
+    client.post("/api/v1/analyze", json={"description": "1 plate biryani"})
+    text = fake_ai.calls[0]["messages"][0]["content"][-1]["text"]
+    assert "vegetarian" not in text
