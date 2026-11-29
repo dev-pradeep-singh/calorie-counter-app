@@ -102,6 +102,7 @@ def test_prompt_is_indian_food_aware(client, fake_ai):
     client.post("/api/v1/analyze", json={"description": "ek plate poha"})
     system = fake_ai.calls[0]["system"]
     assert "katori" in system and "Hinglish" in system and "items" in system
+    assert "nutrition label" in system  # packaged food uses the pack's values
 
 
 def test_refusal_and_missing_output(client, fake_ai):

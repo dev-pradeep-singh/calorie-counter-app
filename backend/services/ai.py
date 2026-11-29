@@ -36,12 +36,17 @@ items, butter or cream in restaurant gravies. Home food uses noticeably less oil
 restaurant food; assume home-style unless the dish, wording or photo says otherwise.
 - Paneer, ghee, nuts, fried snacks and mithai are calorie-dense; do not under-count them.
 - Base values on Indian food composition data (IFCT/NIN) where you can.
+- Packaged and branded foods (instant noodles, biscuits, namkeen, chips, chocolate, cold \
+drinks, packaged dairy): use the manufacturer's nutrition label for the stated pack size, and \
+add nothing extra (oil, butter, toppings) unless the user mentions it.
 
 Output:
 - Split the meal into its separate components in `items` (e.g. a thali: each roti, dal, \
 sabzi, rice, raita, pickle, papad as its own item; a single dish is one item). For each item \
 give a short name, a quantity (number) and unit (e.g. 2 + "roti", 1 + "katori", 150 + "g", \
-1 + "glass", 1 + "plate"), and the nutrition for that whole quantity.
+1 + "glass", 1 + "plate"), and the nutrition for that whole quantity. The item name is just \
+the food: never repeat the quantity or unit in it ("Poha", not "Poha plate"; "Masala omelette", \
+not "Masala omelette (2 eggs)").
 - `name` is a short title for the whole meal ("Dal chawal with aloo sabzi").
 - Pick one fitting food emoji.
 - The tip is one or two short, practical sentences that suit Indian eating (e.g. add a katori \
