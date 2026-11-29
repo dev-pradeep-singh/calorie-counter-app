@@ -172,6 +172,8 @@ export interface components {
         /**
          * AnalysisResult
          * @description What Claude must return; also the response body of POST /analyze.
+         *
+         *     The meal totals equal the sum of `items` (the server recomputes them).
          */
         AnalysisResult: {
             /** Name */
@@ -190,6 +192,8 @@ export interface components {
             emoji: string;
             /** Tip */
             tip: string;
+            /** Items */
+            items: components["schemas"]["FoodItem"][];
         };
         /** AnalyzeIn */
         AnalyzeIn: {
@@ -211,6 +215,28 @@ export interface components {
             date: string;
             /** Calories */
             calories: number;
+        };
+        /**
+         * FoodItem
+         * @description One component of a meal, e.g. 2 roti or 1 katori dal. Nutrition is for the whole quantity.
+         */
+        FoodItem: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit: string;
+            /** Calories */
+            calories: number;
+            /** Protein */
+            protein: number;
+            /** Carbs */
+            carbs: number;
+            /** Fat */
+            fat: number;
+            /** Fiber */
+            fiber: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

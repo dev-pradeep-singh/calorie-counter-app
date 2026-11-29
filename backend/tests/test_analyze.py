@@ -5,10 +5,12 @@ import anthropic
 import httpx2
 import pytest
 
-from backend.schemas import AnalysisResult
+from backend.schemas import AnalysisResult, FoodItem
 from backend.services import ai
 
-RESULT = AnalysisResult(name="Grilled chicken", calories=450, protein=32, carbs=45, fat=12, fiber=5, emoji="🍗", tip="Add greens.")
+RESULT = AnalysisResult(name="Grilled chicken", calories=450, protein=32, carbs=45, fat=12, fiber=5, emoji="🍗", tip="Add greens.", items=[])
+ROTI = FoodItem(name="Roti", quantity=2, unit="roti", calories=200, protein=6, carbs=36, fat=4, fiber=4)
+DAL = FoodItem(name="Toor dal", quantity=1, unit="katori", calories=150, protein=8, carbs=20, fat=4, fiber=4)
 
 
 class FakeMessages:
@@ -77,6 +79,29 @@ def test_bad_base64_and_oversized(client, fake_ai, monkeypatch):
 def test_negative_numbers_clamped(client, fake_ai):
     fake_ai.result = RESULT.model_copy(update={"fat": -3})
     assert client.post("/api/v1/analyze", json={"description": "water"}).json()["fat"] == 0
+
+
+def test_totals_are_sum_of_items(client, fake_ai):
+    # The model's own totals (450 kcal) disagree with its items; the items win.
+    fake_ai.result = RESULT.model_copy(update={"items": [ROTI, DAL]})
+    body = client.post("/api/v1/analyze", json={"description": "2 roti aur ek katori dal"}).json()
+    assert (body["calories"], body["protein"], body["carbs"], body["fat"], body["fiber"]) == (350, 14, 56, 8, 8)
+    assert [(i["name"], i["quantity"], i["unit"]) for i in body["items"]] == [("Roti", 2, "roti"), ("Toor dal", 1, "katori")]
+
+
+def test_items_clamped_and_empty_quantities_dropped(client, fake_ai):
+    bad = DAL.model_copy(update={"fat": -2})
+    gone = ROTI.model_copy(update={"quantity": 0})
+    fake_ai.result = RESULT.model_copy(update={"items": [bad, gone]})
+    body = client.post("/api/v1/analyze", json={"description": "dal"}).json()
+    assert len(body["items"]) == 1 and body["items"][0]["fat"] == 0
+    assert body["calories"] == 150 and body["fat"] == 0
+
+
+def test_prompt_is_indian_food_aware(client, fake_ai):
+    client.post("/api/v1/analyze", json={"description": "ek plate poha"})
+    system = fake_ai.calls[0]["system"]
+    assert "katori" in system and "Hinglish" in system and "items" in system
 
 
 def test_refusal_and_missing_output(client, fake_ai):

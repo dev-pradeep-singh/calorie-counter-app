@@ -5,6 +5,7 @@ import { Screen } from '../components/Screen'
 import { CalorieHero, MacroGrid } from '../components/Progress'
 import { MealRow, MealRowSkeleton } from '../components/MealRow'
 import { QuickAdd } from '../components/QuickAdd'
+import { Staples } from '../components/Staples'
 import { useToast } from '../components/Toast'
 import { useProfile } from '../auth/useProfile'
 import { useAddMeal, useMealHistory, useTodayMeals, useUndoableDelete } from '../hooks/data'
@@ -67,6 +68,7 @@ export default function Home() {
       </button>
 
       <QuickAdd meals={history.data ?? []} onPick={logPast} />
+      <Staples onPick={logPast} />
 
       <section aria-labelledby="log-title" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s3)' }}>
         <div className="section-head">

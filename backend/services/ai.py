@@ -13,12 +13,40 @@ from backend.schemas import MAX_IMAGE_B64_CHARS, AnalysisResult, AnalyzeIn
 
 log = logging.getLogger(__name__)
 
-SYSTEM = (
-    "You are a nutrition assistant inside a calorie-tracking app. Estimate calories and "
-    "macronutrients (grams of protein, carbs, fat and fiber) for one typical serving of the "
-    "meal described or shown, as whole numbers. Pick one fitting food emoji. The tip is one "
-    "or two short sentences on making the meal healthier or what would complement it well."
-)
+SYSTEM = """\
+You are the nutrition engine of Calzy, a calorie tracker built for people in India. Most meals \
+you see are Indian: home-cooked (ghar ka khana), restaurant, dhaba, tiffin, street food and \
+sweets, from every region (North, South, East, West, North-East), as well as everyday \
+non-Indian food. Estimate calories and macronutrients (grams of protein, carbs, fat and fiber) \
+as whole numbers.
+
+Understanding the input:
+- Users write in English, Hindi or Hinglish ("2 roti, aadha katori dal, thoda chawal", \
+"ek plate poha", "chai kam cheeni"). Understand them; always answer in English, but keep \
+familiar dish names (e.g. "Rajma chawal", not "Kidney bean curry with rice").
+- Indian portions: katori (small bowl, about 150 ml cooked), roti/chapati/phulka (medium, about \
+35-40 g dough), paratha, piece, plate, ladle, glass (about 250 ml), cup of chai (about 120-150 ml), \
+spoon. Use these units where natural.
+- If no amount is given, assume one ordinary home portion, not a restaurant portion.
+- In photos, judge portions from the plate, katori, steel thali, hands or cutlery.
+
+Accuracy:
+- Account for cooking fat realistically: tadka, ghee on roti/dal, oil in sabzi, deep-fried \
+items, butter or cream in restaurant gravies. Home food uses noticeably less oil than \
+restaurant food; assume home-style unless the dish, wording or photo says otherwise.
+- Paneer, ghee, nuts, fried snacks and mithai are calorie-dense; do not under-count them.
+- Base values on Indian food composition data (IFCT/NIN) where you can.
+
+Output:
+- Split the meal into its separate components in `items` (e.g. a thali: each roti, dal, \
+sabzi, rice, raita, pickle, papad as its own item; a single dish is one item). For each item \
+give a short name, a quantity (number) and unit (e.g. 2 + "roti", 1 + "katori", 150 + "g", \
+1 + "glass", 1 + "plate"), and the nutrition for that whole quantity.
+- `name` is a short title for the whole meal ("Dal chawal with aloo sabzi").
+- Pick one fitting food emoji.
+- The tip is one or two short, practical sentences that suit Indian eating (e.g. add a katori \
+of dahi or salad for protein and fibre, swap one roti for extra sabzi, less ghee), never preachy.\
+"""
 
 
 @lru_cache
@@ -89,7 +117,24 @@ def analyze_content(content: list[dict], client: anthropic.Anthropic, model: str
     if result is None:
         log.error("No parsed output (stop_reason=%s)", response.stop_reason)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Analysis failed, try again")
-    # Guard against negative numbers; the schema can't express minimums for the model.
-    for f in ("calories", "protein", "carbs", "fat", "fiber"):
-        setattr(result, f, max(0, getattr(result, f)))
+    return normalize(result)
+
+
+MACROS = ("calories", "protein", "carbs", "fat", "fiber")
+
+
+def normalize(result: AnalysisResult) -> AnalysisResult:
+    """Clamp negatives (the schema can't express minimums for the model) and make the
+    meal totals the sum of its items, so the breakdown and the total always agree."""
+    items = []
+    for item in result.items:
+        for f in MACROS:
+            setattr(item, f, max(0, getattr(item, f)))
+        item.quantity = max(0.0, item.quantity)
+        if item.quantity > 0:
+            items.append(item)
+    result.items = items
+    for f in MACROS:
+        total = sum(getattr(i, f) for i in items) if items else getattr(result, f)
+        setattr(result, f, max(0, total))
     return result

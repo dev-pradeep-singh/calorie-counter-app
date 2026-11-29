@@ -64,8 +64,15 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     if (scansUsed >= SCAN_LIMIT) return json({ detail: `You've used all ${SCAN_LIMIT} AI scans for today. They reset at midnight UTC.` }, 429)
     scansUsed++
     await wait(1800)
-    return json({ name: 'Chicken tikka with naan', calories: 640, protein: 42, carbs: 58, fat: 24, fiber: 4, emoji: '🍗',
-      tip: 'Swap the naan for a small portion of brown rice and add a side salad to boost fibre and keep you fuller for longer.' })
+    return json({ name: 'Dal chawal with aloo gobhi', calories: 655, protein: 20, carbs: 107, fat: 15, fiber: 13, emoji: '🍛',
+      tip: 'Add a katori of dahi or a cucumber salad for extra protein and fibre.',
+      items: [
+        { name: 'Roti', quantity: 2, unit: 'roti', calories: 200, protein: 6, carbs: 36, fat: 4, fiber: 4 },
+        { name: 'Toor dal', quantity: 1, unit: 'katori', calories: 150, protein: 8, carbs: 20, fat: 4, fiber: 4 },
+        { name: 'Aloo gobhi', quantity: 1, unit: 'katori', calories: 160, protein: 4, carbs: 18, fat: 7, fiber: 4 },
+        { name: 'Steamed rice', quantity: 0.5, unit: 'katori', calories: 100, protein: 2, carbs: 22, fat: 0, fiber: 1 },
+        { name: 'Papad', quantity: 1, unit: 'piece', calories: 45, protein: 0, carbs: 11, fat: 0, fiber: 0 },
+      ] })
   }
   if (p === '/stats/summary') return json({ total_meals: 214, streak: 6, avg_calories: 1904, avg_protein: 104, days_on_track: 41 })
   if (p === '/stats/week') {

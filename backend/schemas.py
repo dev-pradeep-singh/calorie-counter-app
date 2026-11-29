@@ -130,8 +130,24 @@ class AnalyzeIn(BaseModel):
         return self
 
 
+class FoodItem(BaseModel):
+    """One component of a meal, e.g. 2 roti or 1 katori dal. Nutrition is for the whole quantity."""
+
+    name: str
+    quantity: float
+    unit: str
+    calories: int
+    protein: int
+    carbs: int
+    fat: int
+    fiber: int
+
+
 class AnalysisResult(BaseModel):
-    """What Claude must return; also the response body of POST /analyze."""
+    """What Claude must return; also the response body of POST /analyze.
+
+    The meal totals equal the sum of `items` (the server recomputes them).
+    """
 
     name: str
     calories: int
@@ -141,6 +157,7 @@ class AnalysisResult(BaseModel):
     fiber: int
     emoji: str
     tip: str
+    items: list[FoodItem]
 
 
 class ScanUsage(BaseModel):
