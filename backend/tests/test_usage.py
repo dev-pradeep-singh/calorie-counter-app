@@ -7,7 +7,7 @@ from backend.main import app
 from backend.schemas import AnalysisResult
 from backend.services import ai
 
-RESULT = AnalysisResult(name="Dal", calories=300, protein=12, carbs=40, fat=8, fiber=6, emoji="🍛", tip="Add salad.")
+RESULT = AnalysisResult(name="Dal", calories=300, protein=12, carbs=40, fat=8, fiber=6, emoji="🍛", tip="Add salad.", items=[])
 
 
 class Messages:

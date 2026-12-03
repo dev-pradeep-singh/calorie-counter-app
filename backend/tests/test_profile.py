@@ -29,3 +29,26 @@ def test_user_id_in_body_is_rejected(client):
 
 def test_bad_goal_type_rejected(client):
     assert client.put("/api/v1/profile", json={"goal_type": "bulk"}).status_code == 422
+
+
+def test_diet_saved_and_kept_when_not_sent(client, repo):
+    base = {"name": "Priya", "goal_calories": 1800}
+    assert client.put("/api/v1/profile", json={**base, "diet": "veg"}).json()["diet"] == "veg"
+    client.put("/api/v1/profile", json=base)  # an older client that doesn't know about diet
+    assert repo.profile["diet"] == "veg"
+    assert client.put("/api/v1/profile", json={**base, "diet": "vegan"}).status_code == 422
+
+
+def test_profile_saves_without_diet_before_migration(client, repo, monkeypatch):
+    from postgrest.exceptions import APIError
+
+    real = repo.upsert_profile
+
+    def no_diet_column(fields):
+        if "diet" in fields:
+            raise APIError({"code": "PGRST204", "message": "Could not find the 'diet' column"})
+        return real(fields)
+
+    monkeypatch.setattr(repo, "upsert_profile", no_diet_column)
+    r = client.put("/api/v1/profile", json={"name": "Priya", "diet": "egg"})
+    assert r.status_code == 200 and r.json()["name"] == "Priya" and "diet" not in repo.profile

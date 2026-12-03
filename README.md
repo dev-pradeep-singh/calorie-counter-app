@@ -89,33 +89,155 @@ Both run in one Vercel project: `vercel.json` builds `frontend/` into `frontend/
 SQL for the Supabase project lives in `supabase/migrations/`. Run each file once in Supabase → SQL Editor (they are safe to re-run).
 
 - `20261122_scan_usage.sql`: the daily AI scan counter. Until it has run, the API logs a warning and does not enforce the limit.
-
-Locally, put them in a repo-root `.env` (see `.env.example`); both the backend and Vite read it.
+- `20261129_profile_diet.sql`: the Veg / Eggetarian / Non-veg food preference. Until it has run, profiles still save, but without the preference.
 
 ### Run locally
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env            # fill in the values
-uvicorn backend.main:app --reload --port 8000
-```
+There are two ways to run Calzy on your machine:
+
+| | Option A: Demo mode | Option B: Full app |
+|---|---|---|
+| Needs keys | No | Supabase + Anthropic |
+| Login | Fake | Your real account |
+| AI scans | Always return the same sample thali | Real Claude analysis (costs money) |
+| Data | In the browser, lost on reload | Real Supabase database |
+| Good for | Screens, layout, flows | Testing AI accuracy end to end |
+
+#### Prerequisites
+
+- **Python 3.12+**: `python3 --version`
+- **Node.js 20+**: `node --version`
+- **Git**, and a clone of this repo
+
+#### Option A: Demo mode (no keys, about a minute)
 
 ```bash
-cd frontend && npm install
-npm run dev                     # http://localhost:5173, proxies /api to :8000
+cd frontend
+npm install
+SUPABASE_URL=https://placeholder.supabase.co SUPABASE_ANON_KEY=placeholder npm run dev
 ```
 
-- Health check: `curl localhost:8000/api/health` → `{"status":"ok"}`. API docs: http://localhost:8000/api/v1/docs
-- **Demo mode** (no login or backend needed): http://localhost:5173/?demo — fake session and in-memory data for designing screens. `?demo=new` shows onboarding, `?demo=empty` an empty day, `?nodemo` turns it off. Dev builds only.
-- After changing backend schemas: `npm run gen:api` (in `frontend/`) regenerates the typed API client.
+Then open:
+
+- http://localhost:5173/?demo: a normal day with meals
+- http://localhost:5173/?demo=new: onboarding and setup
+- http://localhost:5173/?demo=empty: a day with nothing logged
+- http://localhost:5173/?nodemo: turn demo mode off again
+
+Demo mode only exists in development builds; it is never shipped to production.
+
+#### Option B: Full app with real AI and database
+
+**1. Install dependencies** (once)
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cd frontend && npm install && cd ..
+```
+
+**2. Create `.env`** in the repo root
+
+```bash
+cp .env.example .env
+```
+
+Fill in three values:
+
+| Variable | Where to find it |
+|---|---|
+| `SUPABASE_URL` | Supabase dashboard → your project → **Connect**, or Project Settings → API. Looks like `https://<project-ref>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Supabase → Project Settings (⚙️) → **API Keys** → **Publishable key** (`sb_publishable_…`). The legacy **anon** key (`eyJ…`, under the *Legacy API keys* tab) also works |
+| `ANTHROPIC_API_KEY` | [console.anthropic.com](https://console.anthropic.com) → API Keys |
+
+- Paste the bare value with no quotes, e.g. `SUPABASE_ANON_KEY=sb_publishable_abc123`.
+- **Never** use the `service_role` or `sb_secret_…` key here: it bypasses all database security.
+- `.env` is gitignored, so it will not be committed.
+- Supabase and Vercel are separate dashboards. The key is in **Supabase**, not in Vercel's project settings (Vercel only holds a copy, under Environments → Production → Environment Variables).
+- If Supabase shows the project as **Paused** (free tier), click **Restore** first.
+
+**3. Start the backend** (terminal 1)
+
+```bash
+.venv/bin/uvicorn backend.main:app --reload --port 8000
+```
+
+Check it: http://localhost:8000/api/health should show `{"status":"ok"}`. Interactive API docs are at http://localhost:8000/api/v1/docs.
+
+**4. Start the frontend** (terminal 2)
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173. Vite forwards `/api` requests to the backend on port 8000.
+
+**5. Sign in** with your Calzy account.
+If you create a new account locally, add `http://localhost:5173` under Supabase → Authentication → URL Configuration → **Redirect URLs**, otherwise the confirmation email sends you to the production site.
+
+**6. Run any new migrations** in `supabase/migrations/` (see [Database migrations](#database-migrations)).
+
+> ⚠️ **Local runs use the same Supabase project as production.** Meals you log locally appear in your real account, and every AI scan counts toward the daily limit (3 by default). Add `DAILY_SCAN_LIMIT=0` to `.env` and restart the backend to turn the limit off while testing. Each real scan costs roughly ₹1 in Claude usage.
+
+#### Test on your phone
+
+With your phone on the same Wi-Fi as your computer:
+
+```bash
+cd frontend
+npm run dev -- --host
+```
+
+Open the `Network:` address it prints (e.g. `http://192.168.1.20:5173`) on your phone. This is the best way to test real meal photos from the camera.
+
+#### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Build fails with *SUPABASE_URL and SUPABASE_ANON_KEY must be set* | `.env` is missing or not in the repo root |
+| Every API call returns 500 *Illegal header value* | The key in `.env` has quotes or extra text around it; keep only the key |
+| Sign-in fails or the page can't reach Supabase | The Supabase project is paused; restore it in the dashboard |
+| *Analysis failed* on every scan | Check `ANTHROPIC_API_KEY`, and `ANTHROPIC_MODEL` if you set it |
+| *You've used all 3 AI scans* | Set `DAILY_SCAN_LIMIT=0` in `.env` and restart the backend |
+| Food preference doesn't save | Run `supabase/migrations/20261129_profile_diet.sql` |
+| Changes to `.env` have no effect | Restart both the backend and `npm run dev` |
+
+#### After changing backend schemas
+
+```bash
+cd frontend && npm run gen:api   # regenerates the typed API client
+```
 
 ### Tests
 
 ```bash
-pytest backend/tests            # Supabase and Anthropic are mocked
-cd frontend && npm run build    # typecheck + production build
+.venv/bin/pytest backend/tests       # backend; Supabase and Anthropic are mocked, no keys needed
+cd frontend && npm run build         # typecheck + production build (needs .env)
 ```
+
+#### Indian food accuracy check
+
+Runs common Indian dishes through the real AI and reports how close each estimate is to a reference value. Needs `ANTHROPIC_API_KEY`; costs about $0.30 per full run.
+
+```bash
+.venv/bin/python -m scripts.eval_indian_food              # all dishes
+.venv/bin/python -m scripts.eval_indian_food poha         # only matching dishes
+.venv/bin/python -m scripts.eval_indian_food --verified   # only dishes with a checked source
+```
+
+The dishes and reference calories are in [`scripts/eval_dishes.csv`](scripts/eval_dishes.csv), one row per dish:
+
+| Column | Meaning |
+|---|---|
+| `key` | Short id, also the photo name: `scripts/eval_photos/<key>.jpg` |
+| `description` | What a user would type (Hindi or Hinglish is fine) |
+| `ref_kcal` | Reference calories for the whole portion |
+| `grams` | Portion weight, if weighed or calculated (optional) |
+| `source` | `estimate`, `ifct`, `label`, `weighed` or `dietitian` |
+| `notes` | Recipe, IFCT codes, brand, etc. (optional) |
+
+All rows start as `estimate`: rough typical figures that have not been checked. Replace them one at a time from IFCT 2017 (a recipe calculation), a printed label, a weighed meal or a dietitian, and change `source`. The report shows accuracy for verified rows separately; quote only that figure. `pytest backend/tests` checks that the CSV is valid.
 
 ### Deploy
 

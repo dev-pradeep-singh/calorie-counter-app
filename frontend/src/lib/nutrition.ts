@@ -4,6 +4,8 @@ import type { Profile } from './api'
 
 export type Sex = 'male' | 'female'
 export type GoalType = 'lose' | 'maintain' | 'gain'
+export type Diet = 'veg' | 'egg' | 'nonveg'
+export const DIET_HINT = 'Helps the AI pick the right version of dishes like biryani or cutlets.'
 export type Macros = { protein: number; carbs: number; fat: number; fiber: number }
 
 export function calcBMR(weight: number | null, height: number | null, age: number | null, sex: Sex): number | null {

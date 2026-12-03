@@ -18,20 +18,20 @@ const today = localDate()
 const day = (offset: number) => localDate(new Date(now - offset * 86_400_000))
 
 let profile: Record<string, unknown> | null = {
-  id: 'demo-user', name: 'Alex', goal_calories: 2000, age: 29, height_cm: 175, weight_kg: 72,
-  target_weight_kg: 70, sex: 'male', goal_type: 'lose', goal_protein: 130, goal_carbs: 210, goal_fat: 62, goal_fiber: 34,
+  id: 'demo-user', name: 'Aarav', goal_calories: 2000, age: 29, height_cm: 175, weight_kg: 72,
+  target_weight_kg: 70, sex: 'male', goal_type: 'lose', diet: 'veg', goal_protein: 130, goal_carbs: 210, goal_fat: 62, goal_fiber: 34,
 }
 let meals = [
-  { id: 'm3', date: today, name: 'Grilled chicken salad', calories: 420, protein: 38, carbs: 18, fat: 21, fiber: 6, emoji: '🥗', logged_at: iso(40) },
-  { id: 'm2', date: today, name: 'Greek yogurt with berries', calories: 210, protein: 17, carbs: 24, fat: 5, fiber: 3, emoji: '🫐', logged_at: iso(260) },
-  { id: 'm1', date: today, name: 'Oats with banana & peanut butter', calories: 480, protein: 16, carbs: 62, fat: 18, fiber: 9, emoji: '🥣', logged_at: iso(420) },
+  { id: 'm3', date: today, name: 'Rajma chawal with salad', calories: 520, protein: 18, carbs: 86, fat: 10, fiber: 14, emoji: '🍛', logged_at: iso(40) },
+  { id: 'm2', date: today, name: 'Masala chai with 2 Marie biscuits', calories: 150, protein: 3, carbs: 24, fat: 4, fiber: 0, emoji: '☕', logged_at: iso(260) },
+  { id: 'm1', date: today, name: 'Poha with peanuts', calories: 290, protein: 6, carbs: 44, fat: 10, fiber: 3, emoji: '🍚', logged_at: iso(420) },
 ]
 const history = [
   ...meals.map(({ name, calories, protein, carbs, fat, fiber, emoji }) => ({ name, calories, protein, carbs, fat, fiber, emoji })),
   { name: 'Dal makhani with rice', calories: 610, protein: 19, carbs: 82, fat: 22, fiber: 11, emoji: '🍛' },
   { name: 'Paneer tikka wrap', calories: 520, protein: 27, carbs: 48, fat: 24, fiber: 5, emoji: '🌯' },
   { name: 'Boiled egg', calories: 78, protein: 6, carbs: 1, fat: 5, fiber: 0, emoji: '🥚' },
-  { name: 'Salmon with quinoa', calories: 560, protein: 41, carbs: 44, fat: 22, fiber: 6, emoji: '🐟' },
+  { name: 'Masala dosa with sambar', calories: 480, protein: 11, carbs: 66, fat: 18, fiber: 6, emoji: '🫓' },
 ]
 const SCAN_LIMIT = 3
 let scansUsed = 1
@@ -64,8 +64,15 @@ async function handle(method: string, url: URL, body: any): Promise<Response> {
     if (scansUsed >= SCAN_LIMIT) return json({ detail: `You've used all ${SCAN_LIMIT} AI scans for today. They reset at midnight UTC.` }, 429)
     scansUsed++
     await wait(1800)
-    return json({ name: 'Chicken tikka with naan', calories: 640, protein: 42, carbs: 58, fat: 24, fiber: 4, emoji: '🍗',
-      tip: 'Swap the naan for a small portion of brown rice and add a side salad to boost fibre and keep you fuller for longer.' })
+    return json({ name: 'Dal chawal with aloo gobhi', calories: 655, protein: 20, carbs: 107, fat: 15, fiber: 13, emoji: '🍛',
+      tip: 'Add a katori of dahi or a cucumber salad for extra protein and fibre.',
+      items: [
+        { name: 'Roti', quantity: 2, unit: 'roti', calories: 200, protein: 6, carbs: 36, fat: 4, fiber: 4 },
+        { name: 'Toor dal', quantity: 1, unit: 'katori', calories: 150, protein: 8, carbs: 20, fat: 4, fiber: 4 },
+        { name: 'Aloo gobhi', quantity: 1, unit: 'katori', calories: 160, protein: 4, carbs: 18, fat: 7, fiber: 4 },
+        { name: 'Steamed rice', quantity: 0.5, unit: 'katori', calories: 100, protein: 2, carbs: 22, fat: 0, fiber: 1 },
+        { name: 'Papad', quantity: 1, unit: 'piece', calories: 45, protein: 0, carbs: 11, fat: 0, fiber: 0 },
+      ] })
   }
   if (p === '/stats/summary') return json({ total_meals: 214, streak: 6, avg_calories: 1904, avg_protein: 104, days_on_track: 41 })
   if (p === '/stats/week') {
@@ -82,7 +89,7 @@ export function installDemo() {
 
   const session = {
     access_token: 'demo', refresh_token: 'demo', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(now / 1000) + 3600,
-    user: { id: 'demo-user', email: 'alex@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: iso(0) },
+    user: { id: 'demo-user', email: 'aarav@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: iso(0) },
   } as any
   let signedIn = true
   const listeners = new Set<(e: string, s: unknown) => void>()

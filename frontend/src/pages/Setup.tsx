@@ -3,12 +3,12 @@ import { Navigate, useNavigate } from 'react-router'
 import { ArrowLeft, Target } from '@phosphor-icons/react'
 import { Screen } from '../components/Screen'
 import { Field, NumberField } from '../components/Field'
-import { GOAL_OPTIONS, SEX_OPTIONS, Segmented } from '../components/Segmented'
+import { DIET_OPTIONS, GOAL_OPTIONS, SEX_OPTIONS, Segmented } from '../components/Segmented'
 import { Recommendation } from '../components/Recommendation'
 import { useToast } from '../components/Toast'
 import { useProfile } from '../auth/useProfile'
 import { useSaveProfile } from '../hooks/data'
-import { calcCalorieGoal, calcIdealWeightRange, effectiveGoal, floatOrNull, intOrNull, type GoalType, type Sex } from '../lib/nutrition'
+import { calcCalorieGoal, calcIdealWeightRange, effectiveGoal, floatOrNull, intOrNull, DIET_HINT, type Diet, type GoalType, type Sex } from '../lib/nutrition'
 
 export default function Setup() {
   const navigate = useNavigate()
@@ -18,6 +18,7 @@ export default function Setup() {
 
   const [name, setName] = useState('')
   const [sex, setSex] = useState<Sex>('male')
+  const [diet, setDiet] = useState<Diet | null>(null)
   const [age, setAge] = useState('')
   const [height, setHeight] = useState('')
   const [weight, setWeight] = useState('')
@@ -61,6 +62,7 @@ export default function Setup() {
         target_weight_kg: floatOrNull(target),
         sex,
         goal_type: goalType,
+        ...(diet && { diet }),
       },
       {
         onSuccess: () => navigate('/', { replace: true }),
@@ -81,10 +83,15 @@ export default function Setup() {
       </div>
 
       <section className="card form-card" aria-label="About you">
-        <Field label="Your name" autoComplete="given-name" placeholder="e.g. Alex" value={name} onChange={setName} />
+        <Field label="Your name" autoComplete="given-name" placeholder="e.g. Priya" value={name} onChange={setName} />
         <div className="field">
           <span className="field-label" id="sex-label">Sex</span>
           <Segmented label="Sex" options={SEX_OPTIONS} value={sex} onChange={setSex} />
+        </div>
+        <div className="field">
+          <span className="field-label">Food preference</span>
+          <Segmented label="Food preference" options={DIET_OPTIONS} value={diet} onChange={setDiet} />
+          <span className="field-hint">{DIET_HINT}</span>
         </div>
         <div className="field-row">
           <NumberField label="Age" placeholder="25" min={10} max={100} value={age} onChange={setAge} suffix="yrs" />

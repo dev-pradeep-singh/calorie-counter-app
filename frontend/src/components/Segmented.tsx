@@ -1,10 +1,10 @@
 type Option<T extends string> = { value: T; label: string }
 
-/** Radio-group style segmented control (arrow keys move between options). */
+/** Radio-group style segmented control (arrow keys move between options). `null` = nothing chosen yet. */
 export function Segmented<T extends string>({ label, options, value, onChange }: {
   label: string
   options: readonly Option<T>[]
-  value: T
+  value: T | null
   onChange: (v: T) => void
 }) {
   const move = (dir: 1 | -1) => {
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
       }}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={o.value === value}
-          tabIndex={o.value === value ? 0 : -1} onClick={() => onChange(o.value)}>
+          tabIndex={o.value === (value ?? options[0].value) ? 0 : -1} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -30,6 +30,12 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 export const SEX_OPTIONS = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
+] as const
+
+export const DIET_OPTIONS = [
+  { value: 'veg', label: 'Veg' },
+  { value: 'egg', label: 'Eggetarian' },
+  { value: 'nonveg', label: 'Non-veg' },
 ] as const
 
 export const GOAL_OPTIONS = [

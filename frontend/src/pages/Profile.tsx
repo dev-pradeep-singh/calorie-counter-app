@@ -4,7 +4,7 @@ import { SignOut, Sparkle, Target } from '@phosphor-icons/react'
 import { Screen } from '../components/Screen'
 import { BackHeader } from '../components/BackHeader'
 import { Field, NumberField } from '../components/Field'
-import { GOAL_OPTIONS, SEX_OPTIONS, Segmented } from '../components/Segmented'
+import { DIET_OPTIONS, GOAL_OPTIONS, SEX_OPTIONS, Segmented } from '../components/Segmented'
 import { Recommendation } from '../components/Recommendation'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../auth/AuthProvider'
@@ -13,7 +13,7 @@ import { useSaveProfile } from '../hooks/data'
 import type { Profile as ProfileT } from '../lib/api'
 import {
   calcCalorieGoal, calcIdealWeightRange, calcMacroGoals, effectiveGoal, floatOrNull, intOrNull,
-  type GoalType, type Sex,
+  DIET_HINT, type Diet, type GoalType, type Sex,
 } from '../lib/nutrition'
 
 const str = (v: number | string | null | undefined) => (v === null || v === undefined || v === 0 ? '' : String(v))
@@ -32,6 +32,7 @@ function ProfileForm({ profile }: { profile: ProfileT }) {
 
   const [name, setName] = useState(profile.name ?? '')
   const [sex, setSex] = useState<Sex>(profile.sex === 'female' ? 'female' : 'male')
+  const [diet, setDiet] = useState<Diet | null>((profile.diet as Diet | null) ?? null)
   const [age, setAge] = useState(str(profile.age))
   const [height, setHeight] = useState(str(profile.height_cm))
   const [weight, setWeight] = useState(str(profile.weight_kg))
@@ -81,6 +82,7 @@ function ProfileForm({ profile }: { profile: ProfileT }) {
         age: a, height_cm: h, weight_kg: w,
         target_weight_kg: floatOrNull(target),
         sex, goal_type: goalType,
+        ...(diet && { diet }),
         goal_protein: intOrNull(gp), goal_carbs: intOrNull(gc), goal_fat: intOrNull(gf), goal_fiber: intOrNull(gfi),
       },
       {
@@ -107,6 +109,11 @@ function ProfileForm({ profile }: { profile: ProfileT }) {
       <section className="card form-card">
         <Field label="Name" autoComplete="given-name" placeholder="Your name" value={name} onChange={setName} />
         <div className="field"><span className="field-label">Sex</span><Segmented label="Sex" options={SEX_OPTIONS} value={sex} onChange={setSex} /></div>
+        <div className="field">
+          <span className="field-label">Food preference</span>
+          <Segmented label="Food preference" options={DIET_OPTIONS} value={diet} onChange={setDiet} />
+          <span className="field-hint">{DIET_HINT}</span>
+        </div>
         <div className="field-row">
           <NumberField label="Age" placeholder="25" value={age} onChange={setAge} suffix="yrs" />
           <NumberField label="Height" placeholder="170" value={height} onChange={setHeight} suffix="cm" />

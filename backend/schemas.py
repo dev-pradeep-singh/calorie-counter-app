@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 Sex = Literal["male", "female"]
 GoalType = Literal["lose", "maintain", "gain"]
+Diet = Literal["veg", "egg", "nonveg"]  # vegetarian, eggetarian, non-vegetarian
 ImageType = Literal["image/jpeg", "image/png", "image/webp", "image/gif"]
 
 def round_half_up(x: float | None) -> int:
@@ -31,6 +32,7 @@ class ProfileIn(BaseModel):
     target_weight_kg: float | None = Field(default=None, gt=0, le=500)
     sex: Sex = "male"
     goal_type: GoalType = "maintain"
+    diet: Diet | None = None
     goal_protein: int | None = Field(default=None, ge=0, le=1000)
     goal_carbs: int | None = Field(default=None, ge=0, le=2000)
     goal_fat: int | None = Field(default=None, ge=0, le=1000)
@@ -54,6 +56,7 @@ class Profile(BaseModel):
     target_weight_kg: float | None = None
     sex: str | None = None
     goal_type: str | None = None
+    diet: str | None = None
     goal_protein: int | None = None
     goal_carbs: int | None = None
     goal_fat: int | None = None
@@ -130,8 +133,24 @@ class AnalyzeIn(BaseModel):
         return self
 
 
+class FoodItem(BaseModel):
+    """One component of a meal, e.g. 2 roti or 1 katori dal. Nutrition is for the whole quantity."""
+
+    name: str
+    quantity: float
+    unit: str
+    calories: int
+    protein: int
+    carbs: int
+    fat: int
+    fiber: int
+
+
 class AnalysisResult(BaseModel):
-    """What Claude must return; also the response body of POST /analyze."""
+    """What Claude must return; also the response body of POST /analyze.
+
+    The meal totals equal the sum of `items` (the server recomputes them).
+    """
 
     name: str
     calories: int
@@ -141,6 +160,7 @@ class AnalysisResult(BaseModel):
     fiber: int
     emoji: str
     tip: str
+    items: list[FoodItem]
 
 
 class ScanUsage(BaseModel):

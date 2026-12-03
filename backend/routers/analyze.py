@@ -16,6 +16,7 @@ def analyze_food(
     client: anthropic.Anthropic = Depends(ai.get_ai_client),
     settings: Settings = Depends(get_settings),
 ):
-    content = ai.build_content(body)  # reject bad photos before they use up a scan
+    diet = (repo.get_profile() or {}).get("diet")  # steers veg/egg/non-veg guesses
+    content = ai.build_content(body, diet)  # reject bad photos before they use up a scan
     usage.consume(repo, settings.daily_scan_limit)
     return ai.analyze_content(content, client, settings.anthropic_model)

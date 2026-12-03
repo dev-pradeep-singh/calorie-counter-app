@@ -6,6 +6,7 @@ import { Screen } from '../components/Screen'
 import { BackHeader } from '../components/BackHeader'
 import { Field } from '../components/Field'
 import { Segmented } from '../components/Segmented'
+import { ItemBreakdown, sumItems } from '../components/ItemBreakdown'
 import { useToast } from '../components/Toast'
 import { useQueryClient } from '@tanstack/react-query'
 import { keys, useAddMeal, useScanUsage } from '../hooks/data'
@@ -44,6 +45,7 @@ export default function Scan() {
   const [step, setStep] = useState(0)
   const [result, setResult] = useState<AnalysisResult | null>(null)
   const [portion, setPortion] = useState<Portion>('1')
+  const [qty, setQty] = useState<number[]>([])
   const jpeg = useRef<{ base64: string; mediaType: 'image/jpeg' } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const resultRef = useRef<HTMLElement>(null)
@@ -97,6 +99,7 @@ export default function Scan() {
         media_type: jpeg.current ? jpeg.current.mediaType : null,
       })
       setPortion('1')
+      setQty(res.items.map((i) => i.quantity))
       setResult(res)
       haptic()
     } catch (e) {
@@ -111,15 +114,20 @@ export default function Scan() {
     }
   }
 
+  // With an item breakdown the user adjusts each item; otherwise a whole-meal portion factor.
+  const hasItems = !!result && result.items.length > 0
   const factor = Number(portion)
   const scaled = result && {
     name: result.name, emoji: result.emoji,
-    calories: Math.round(result.calories * factor), protein: Math.round(result.protein * factor),
-    carbs: Math.round(result.carbs * factor), fat: Math.round(result.fat * factor), fiber: Math.round((result.fiber || 0) * factor),
+    ...(hasItems ? sumItems(result.items, qty) : {
+      calories: Math.round(result.calories * factor), protein: Math.round(result.protein * factor),
+      carbs: Math.round(result.carbs * factor), fat: Math.round(result.fat * factor), fiber: Math.round((result.fiber || 0) * factor),
+    }),
   }
 
   const add = () => {
     if (!scaled) return
+    if (scaled.calories === 0) return toast('Add at least one item first', { kind: 'info' })
     addMeal.mutate(scaled, {
       onSuccess: () => {
         haptic([10, 40, 10])
@@ -154,8 +162,8 @@ export default function Scan() {
       {previewUrl && <input ref={fileInput} type="file" accept="image/*" onChange={onFile} hidden />}
 
       {previewUrl && (
-        <Field label="What is it? (optional)" placeholder="e.g. dal makhani, about 1 cup" maxLength={200}
-          value={hint} onChange={setHint} hint="A short hint helps the AI with home-cooked dishes." />
+        <Field label="What is it? (optional)" placeholder="e.g. rajma chawal, 1 katori" maxLength={200}
+          value={hint} onChange={setHint} hint="A hint helps with home-cooked dishes. Hindi or Hinglish is fine." />
       )}
 
       <div className="divider">{previewUrl ? 'or add details' : 'or describe it'}</div>
@@ -163,7 +171,7 @@ export default function Scan() {
       <div className="field">
         <label className="field-label" htmlFor={descId}>Describe your meal</label>
         <textarea id={descId} className="textarea" maxLength={MAX_DESC}
-          placeholder="e.g. Grilled chicken breast with rice and broccoli, about 200 g of chicken"
+          placeholder="e.g. 2 roti, 1 katori dal, aloo gobhi, thoda chawal"
           value={description} onChange={(e) => setDescription(e.target.value)} />
         {description.length > MAX_DESC * 0.8 && <span className="char-count num">{description.length}/{MAX_DESC}</span>}
       </div>
@@ -198,10 +206,14 @@ export default function Scan() {
               </div>
             ))}
           </div>
-          <div className="portion">
-            <span className="field-label">Portion</span>
-            <Segmented label="Portion size" options={PORTIONS} value={portion} onChange={setPortion} />
-          </div>
+          {hasItems ? (
+            <ItemBreakdown items={result.items} qty={qty} onChange={setQty} />
+          ) : (
+            <div className="portion">
+              <span className="field-label">Portion</span>
+              <Segmented label="Portion size" options={PORTIONS} value={portion} onChange={setPortion} />
+            </div>
+          )}
           {result.tip && (
             <div className="tip">
               <Lightbulb size={20} weight="fill" aria-hidden />
